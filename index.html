@@ -219,7 +219,6 @@
       box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
     }
 
-    /* Ordem de Resposta na Tela Principal */
     .ordem-box {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -404,7 +403,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
     import {
-      getDatabase, ref, set, update, onValue, runTransaction
+      getDatabase, ref, set, update, onValue, get, runTransaction
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
     const firebaseConfig = {
@@ -501,8 +500,9 @@
           return;
         }
 
-        const idx = dados.indicePergunta || 0;
-        const pergunta = PERGUNTAS[idx];
+        const idx = Number(dados.indicePergunta) || 0;
+        const pergunta = PERGUNTAS[idx] || PERGUNTAS[0];
+        const gabarito = Number(pergunta.correta);
         const revelada = (dados.estado === "revelada");
 
         document.getElementById("indice-pergunta").textContent = idx + 1;
@@ -511,7 +511,7 @@
         // Placar geral ordenado por pontuação
         const jogadoresObj = dados.jogadores || {};
         const listaJogadores = Object.entries(jogadoresObj).map(([id, j]) => ({ id, ...j }));
-        listaJogadores.sort((a, b) => (b.pontos || 0) - (a.pontos || 0));
+        listaJogadores.sort((a, b) => (Number(b.pontos) || 0) - (Number(a.pontos) || 0));
 
         document.getElementById("total-jogadores").textContent = listaJogadores.length;
         const placarEl = document.getElementById("lista-jogadores");
@@ -519,7 +519,7 @@
         listaJogadores.forEach((j) => {
           const card = document.createElement("div");
           card.className = "jogador-card";
-          card.innerHTML = `<span>${j.nome}</span><span class="jogador-pontos">${j.pontos || 0}</span>`;
+          card.innerHTML = `<span>${j.nome}</span><span class="jogador-pontos">${Number(j.pontos) || 0}</span>`;
           placarEl.appendChild(card);
         });
 
@@ -538,7 +538,7 @@
           pergunta.opcoes.forEach((opcao, i) => {
             const div = document.createElement("div");
             div.className = "alt-item";
-            if (revelada && i === pergunta.correta) {
+            if (revelada && i === gabarito) {
               div.classList.add("alt-correta");
             }
             div.innerHTML = `<span class="alt-letra letra-${i}">${LETRAS[i]}</span><span>${opcao}</span>`;
@@ -548,19 +548,22 @@
 
         // Ordem de resposta da rodada
         const respostasObj = dados.respostas || {};
-        const ordem = Object.values(respostasObj).sort((a, b) => a.ordem - b.ordem);
+        const ordem = Object.values(respostasObj).sort((a, b) => (Number(a.ordem) || 0) - (Number(b.ordem) || 0));
         const ordemEl = document.getElementById("ordem-respostas");
 
         if (ordem.length === 0) {
           ordemEl.innerHTML = `<p class="muted" style="margin: 0;">Nenhuma resposta registrada nesta rodada ainda.</p>`;
         } else {
           ordemEl.innerHTML = "";
+          let jaTevePrimeiroAcerto = false;
+
           ordem.forEach((r, pos) => {
             const item = document.createElement("div");
-            const letraMarcada = LETRAS[r.opcao] || "?";
+            const opcaoNum = Number(r.opcao);
+            const letraMarcada = LETRAS[opcaoNum] || "?";
 
             if (!revelada) {
-              // Antes de revelar: mostra apenas nome e opção escolhida
+              // Antes de revelar: mostra apenas nome na ordem e a opção escolhida
               item.className = "ordem-item";
               item.innerHTML = `
                 <div>
@@ -570,12 +573,20 @@
                 <span class="tag-opcao">Opção ${letraMarcada}</span>
               `;
             } else {
-              // Somente após revelar: mostra se acertou ou errou e os pontos ganhos
-              const acertou = (r.opcao === pergunta.correta);
-              const pts = r.pontosGanhos || 0;
+              // Após revelar: calcula e mostra se acertou ou errou e os pontos ganhos
+              const acertou = (opcaoNum === gabarito);
+              let ganhouBonus = false;
+              let pts = 0;
+
+              if (acertou) {
+                ganhouBonus = !jaTevePrimeiroAcerto;
+                jaTevePrimeiroAcerto = true;
+                pts = PONTOS_BASE + (ganhouBonus ? BONUS_PRIMEIRO : 0);
+              }
+
               const classeResultado = acertou ? "revelado-acertou" : "revelado-errou";
               const situacao = acertou ? "Acertou" : "Errou";
-              const badgeTexto = r.bonusPrimeiro
+              const badgeTexto = ganhouBonus
                 ? `Acertou • +${pts} pts (+${BONUS_PRIMEIRO} bônus 1º!)`
                 : `${situacao} • +${pts} pts`;
               const badgeClasse = pts > 0 ? "pts-ganho" : "pts-zero";
@@ -606,57 +617,61 @@
         });
       });
 
-      document.getElementById("btn-revelar").addEventListener("click", () => {
-        onValue(ref(db, `salas/${salaId}`), (snap) => {
-          const dados = snap.val();
-          if (!dados || dados.estado === "revelada") return;
+      document.getElementById("btn-revelar").addEventListener("click", async () => {
+        const snap = await get(ref(db, `salas/${salaId}`));
+        const dados = snap.val();
+        if (!dados || dados.estado === "revelada") return;
 
-          const idx = dados.indicePergunta || 0;
-          const gabarito = PERGUNTAS[idx].correta;
-          const respostasObj = dados.respostas || {};
+        const idx = Number(dados.indicePergunta) || 0;
+        const gabarito = Number((PERGUNTAS[idx] || PERGUNTAS[0]).correta);
+        const respostasObj = dados.respostas || {};
+        const jogadoresObj = dados.jogadores || {};
 
-          // Ordena quem respondeu pela ordem de chegada
-          const entradas = Object.entries(respostasObj).sort((a, b) => a[1].ordem - b[1].ordem);
-          let jaTevePrimeiroAcerto = false;
-          const atualizacoes = { estado: "revelada", pontosComputados: true };
+        const entradas = Object.entries(respostasObj).sort(
+          (a, b) => (Number(a[1].ordem) || 0) - (Number(b[1].ordem) || 0)
+        );
 
-          entradas.forEach(([jogId, resp]) => {
-            const acertou = (resp.opcao === gabarito);
-            let bonus = false;
-            let ganhou = 0;
+        let jaTevePrimeiroAcerto = false;
+        const atualizacoes = {
+          estado: "revelada",
+          pontosComputados: true
+        };
 
-            if (acertou) {
-              bonus = !jaTevePrimeiroAcerto;
-              jaTevePrimeiroAcerto = true;
-              ganhou = PONTOS_BASE + (bonus ? BONUS_PRIMEIRO : 0);
-            }
+        for (const [jogId, resp] of entradas) {
+          const opcaoNum = Number(resp.opcao);
+          const acertou = (opcaoNum === gabarito);
+          let ganhouBonus = false;
+          let pts = 0;
 
-            atualizacoes[`respostas/${jogId}/acertou`] = acertou;
-            atualizacoes[`respostas/${jogId}/pontosGanhos`] = ganhou;
-            atualizacoes[`respostas/${jogId}/bonusPrimeiro`] = bonus;
+          if (acertou) {
+            ganhouBonus = !jaTevePrimeiroAcerto;
+            jaTevePrimeiroAcerto = true;
+            pts = PONTOS_BASE + (ganhouBonus ? BONUS_PRIMEIRO : 0);
+          }
 
-            if (ganhou > 0 && !dados.pontosComputados) {
-              runTransaction(ref(db, `salas/${salaId}/jogadores/${jogId}/pontos`), (ptsAtual) => {
-                return (ptsAtual || 0) + ganhou;
-              });
-            }
-          });
+          atualizacoes[`respostas/${jogId}/acertou`] = acertou;
+          atualizacoes[`respostas/${jogId}/pontosGanhos`] = pts;
+          atualizacoes[`respostas/${jogId}/bonusPrimeiro`] = ganhouBonus;
 
-          update(ref(db, `salas/${salaId}`), atualizacoes);
-        }, { onlyOnce: true });
+          if (pts > 0 && !dados.pontosComputados && jogadoresObj[jogId]) {
+            const pontosAtuais = Number(jogadoresObj[jogId].pontos) || 0;
+            atualizacoes[`jogadores/${jogId}/pontos`] = pontosAtuais + pts;
+          }
+        }
+
+        await update(ref(db, `salas/${salaId}`), atualizacoes);
       });
 
-      document.getElementById("btn-proxima").addEventListener("click", () => {
-        onValue(ref(db, `salas/${salaId}/indicePergunta`), (snap) => {
-          const atual = snap.val() || 0;
-          const proximo = (atual + 1) % PERGUNTAS.length;
-          update(ref(db, `salas/${salaId}`), {
-            indicePergunta: proximo,
-            estado: "aguardando",
-            pontosComputados: false,
-            respostas: {}
-          });
-        }, { onlyOnce: true });
+      document.getElementById("btn-proxima").addEventListener("click", async () => {
+        const snap = await get(ref(db, `salas/${salaId}/indicePergunta`));
+        const atual = Number(snap.val()) || 0;
+        const proximo = (atual + 1) % PERGUNTAS.length;
+        await update(ref(db, `salas/${salaId}`), {
+          indicePergunta: proximo,
+          estado: "aguardando",
+          pontosComputados: false,
+          respostas: {}
+        });
       });
 
       document.getElementById("btn-nova-sala").addEventListener("click", () => {
@@ -702,11 +717,12 @@
         if (!sala || !meuNome) return;
 
         if (sala.jogadores && sala.jogadores[meuId]) {
-          document.getElementById("meus-pontos").textContent = sala.jogadores[meuId].pontos || 0;
+          document.getElementById("meus-pontos").textContent = Number(sala.jogadores[meuId].pontos) || 0;
         }
 
-        const idx = sala.indicePergunta || 0;
-        const pergunta = PERGUNTAS[idx];
+        const idx = Number(sala.indicePergunta) || 0;
+        const pergunta = PERGUNTAS[idx] || PERGUNTAS[0];
+        const gabarito = Number(pergunta.correta);
         const respostasObj = sala.respostas || {};
         const minhaResposta = respostasObj[meuId];
         const revelada = (sala.estado === "revelada");
@@ -724,21 +740,22 @@
         altContainer.innerHTML = "";
 
         const podeEscolher = (sala.estado === "ativa" && !minhaResposta);
+        const escolhaNum = minhaResposta ? Number(minhaResposta.opcao) : null;
 
         pergunta.opcoes.forEach((opcao, i) => {
           const btnAlt = document.createElement("button");
           btnAlt.className = "alt-item";
           btnAlt.disabled = !podeEscolher;
 
-          if (minhaResposta && minhaResposta.opcao === i) {
+          if (minhaResposta && escolhaNum === i) {
             btnAlt.classList.add("alt-escolhida");
           }
 
           if (revelada) {
-            const acertou = minhaResposta && minhaResposta.opcao === pergunta.correta;
-            if (i === pergunta.correta) {
+            const acertou = minhaResposta && (escolhaNum === gabarito);
+            if (i === gabarito) {
               btnAlt.classList.add("alt-correta");
-            } else if (minhaResposta && minhaResposta.opcao === i && !acertou) {
+            } else if (minhaResposta && escolhaNum === i && !acertou) {
               btnAlt.classList.add("alt-errada");
             }
           }
@@ -754,20 +771,20 @@
 
         if (sala.estado === "ativa") {
           if (minhaResposta) {
-            statusEl.textContent = `Você escolheu a opção ${LETRAS[minhaResposta.opcao]}! Aguarde a revelação...`;
+            statusEl.textContent = `Você escolheu a opção ${LETRAS[escolhaNum]}! Aguarde a revelação...`;
           } else {
             statusEl.textContent = "Escolha uma das 4 alternativas! Quem acertar primeiro ganha +10 de bônus.";
           }
         } else if (revelada) {
           if (!minhaResposta) {
             statusEl.textContent = "Gabarito revelado! Você não respondeu nesta rodada.";
-          } else if (minhaResposta.opcao === pergunta.correta) {
-            const pts = minhaResposta.pontosGanhos || PONTOS_BASE;
+          } else if (escolhaNum === gabarito) {
+            const pts = Number(minhaResposta.pontosGanhos) || PONTOS_BASE;
             statusEl.classList.add("banner-acerto");
             statusEl.textContent = `Você acertou e ganhou +${pts} pontos!`;
           } else {
             statusEl.classList.add("banner-erro");
-            statusEl.textContent = `Você marcou ${LETRAS[minhaResposta.opcao]} e errou (0 pontos).`;
+            statusEl.textContent = `Você marcou ${LETRAS[escolhaNum]} e errou (0 pontos).`;
           }
         }
       });
@@ -780,7 +797,7 @@
           const proximaOrdem = Object.keys(lista).length + 1;
           lista[meuId] = {
             nome: meuNome,
-            opcao: indiceEscolhido,
+            opcao: Number(indiceEscolhido),
             ordem: proximaOrdem
           };
           return lista;
