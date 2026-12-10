@@ -1,190 +1,370 @@
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Jogo de Perguntas — Buzz em Tempo Real</title>
+  <title>Quiz Show — Quem Sabe Responde!</title>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
+      --bg: #090d16;
+      --surface: #131b2e;
+      --surface-light: #1e293b;
+      --border: #2d3b55;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
+      --primary: #38bdf8;
+      --success: #22c55e;
       --danger: #ef4444;
+      --warning: #f59e0b;
+      --opt-a: #ef4444;
+      --opt-b: #3b82f6;
+      --opt-c: #eab308;
+      --opt-d: #22c55e;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
     body {
       margin: 0;
       min-height: 100vh;
-      background: var(--bg);
+      background: radial-gradient(circle at top, #172038 0%, var(--bg) 70%);
       color: var(--text);
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
     }
-    .caixa {
+
+    .container {
       width: 100%;
-      max-width: 780px;
-      background: var(--card);
-      border-radius: 16px;
-      padding: 28px;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+      max-width: 960px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 32px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
     }
-    h1, h2, p { margin-top: 0; }
+
+    h1, h2, h3, p { margin-top: 0; }
     .muted { color: var(--muted); }
-    .linha { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
-    input {
-      flex: 1;
-      min-width: 200px;
-      padding: 14px 16px;
-      border-radius: 10px;
-      border: 1px solid #334155;
-      background: #0f172a;
-      color: var(--text);
-      font-size: 16px;
-    }
+    .oculto { display: none !important; }
+
+    /* Botões Gerais */
     button {
-      padding: 14px 20px;
-      border: 0;
-      border-radius: 10px;
+      padding: 14px 22px;
+      border: none;
+      border-radius: 12px;
       font-size: 16px;
       font-weight: 700;
       cursor: pointer;
-      background: var(--accent);
+      transition: transform 0.12s ease, opacity 0.15s ease, filter 0.15s ease;
+      background: var(--primary);
       color: #082f49;
     }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-verde { background: var(--ok); color: #052e16; }
-    .btn-neutro { background: #334155; color: var(--text); }
-    .topo-sala {
+    button:hover:not(:disabled) {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-verde { background: var(--success); color: #052e16; }
+    .btn-amarelo { background: var(--warning); color: #451a03; }
+    .btn-neutro { background: var(--surface-light); color: var(--text); border: 1px solid var(--border); }
+
+    /* Cabeçalho do Host */
+    .host-header {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      gap: 20px;
+      align-items: center;
+      gap: 24px;
       flex-wrap: wrap;
-      border-bottom: 1px solid #334155;
-      padding-bottom: 20px;
-      margin-bottom: 20px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
     }
+
+    .badge-sala {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--primary);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+
     #qrcode {
       background: #ffffff;
       padding: 12px;
-      border-radius: 12px;
-      display: inline-block;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
     }
-    .pergunta-box {
-      background: #0f172a;
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 18px;
+
+    /* Placar e Jogadores */
+    .placar-lista {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
     }
-    .cronometro {
-      font-size: 42px;
+
+    .jogador-card {
+      background: var(--surface-light);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .jogador-pontos {
+      background: var(--primary);
+      color: #082f49;
       font-weight: 800;
-      color: var(--warn);
-      margin: 8px 0;
+      padding: 2px 8px;
+      border-radius: 8px;
+      font-size: 13px;
     }
-    .vencedor {
+
+    /* Área da Pergunta */
+    .pergunta-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .pergunta-texto {
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 10px 0 20px;
+    }
+
+    /* Grid de 4 Alternativas */
+    .alternativas-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .alternativas-grid {
+        grid-template-columns: 1fr;
+      }
+      .container {
+        padding: 20px;
+      }
+      .pergunta-texto {
+        font-size: 21px;
+      }
+    }
+
+    .alt-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--surface-light);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      font-size: 18px;
+      font-weight: 600;
+      text-align: left;
+      color: var(--text);
+      width: 100%;
+    }
+
+    .alt-letra {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      flex-shrink: 0;
+      color: #fff;
+    }
+
+    .letra-0 { background: var(--opt-a); }
+    .letra-1 { background: var(--opt-b); }
+    .letra-2 { background: var(--opt-c); color: #1e1b04; }
+    .letra-3 { background: var(--opt-d); color: #052e16; }
+
+    .alt-correta {
+      border-color: var(--success) !important;
+      background: rgba(34, 197, 94, 0.2) !important;
+    }
+
+    .alt-errada {
+      border-color: var(--danger) !important;
+      background: rgba(239, 68, 68, 0.2) !important;
+    }
+
+    /* Banner de Status / Vencedor */
+    .banner-status {
+      padding: 18px 22px;
+      border-radius: 14px;
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface-light);
+    }
+
+    .banner-alerta {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: var(--warning);
+      color: #fde68a;
+    }
+
+    .banner-acerto {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: var(--success);
+      color: #bbf7d0;
+    }
+
+    .banner-erro {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: var(--danger);
+      color: #fecaca;
+    }
+
+    .controles {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Tela do Jogador (Celular) */
+    .input-grupo {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    input {
+      flex: 1;
+      min-width: 200px;
       padding: 16px;
       border-radius: 12px;
-      background: rgba(34, 197, 94, 0.15);
-      border: 1px solid var(--ok);
-      font-size: 20px;
-      font-weight: 700;
-      margin-bottom: 16px;
-    }
-    .jogadores { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .tag {
-      background: #334155;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 14px;
-    }
-    .botao-gigante {
-      width: 100%;
-      height: 210px;
-      font-size: 28px;
-      border-radius: 20px;
-      background: var(--ok);
-      color: #052e16;
-      margin-top: 12px;
-    }
-    .botao-gigante:disabled {
-      background: #475569;
-      color: #cbd5e1;
-    }
-    .status-jogador {
-      padding: 14px;
-      border-radius: 12px;
-      background: #0f172a;
-      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
       font-size: 17px;
     }
-    .oculto { display: none; }
+
+    .botao-buzina {
+      width: 100%;
+      height: 190px;
+      font-size: 30px;
+      font-weight: 900;
+      border-radius: 22px;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #052e16;
+      box-shadow: 0 12px 30px rgba(34, 197, 94, 0.35);
+      margin-top: 16px;
+      letter-spacing: 1px;
+    }
+
+    .botao-buzina:disabled {
+      background: var(--surface-light);
+      color: var(--muted);
+      box-shadow: none;
+    }
   </style>
 </head>
 <body>
-  <!-- ECRÃ DO MONITOR (HOST) -->
-  <div id="ecra-host" class="caixa oculto">
-    <div class="topo-sala">
-      <div>
-        <span class="muted">Sala ativa: <strong id="codigo-sala"></strong></span>
-        <h2>Escaneie o QR Code para entrar</h2>
-        <p class="muted" id="link-jogador"></p>
+
+  <!-- TELA PRINCIPAL (MONITOR / TV) -->
+  <div id="ecra-host" class="container oculto">
+    <div class="host-header">
+      <div style="flex: 1; min-width: 260px;">
+        <span class="badge-sala">SALA: <span id="codigo-sala"></span></span>
+        <h2 style="margin-bottom: 6px;">Escaneie o QR Code para jogar</h2>
+        <p class="muted" id="link-jogador" style="font-size: 13px; word-break: break-all;"></p>
         <div>
-          <strong>Jogadores ligados (<span id="total-jogadores">0</span>):</strong>
-          <div id="lista-jogadores" class="jogadores"></div>
+          <strong style="font-size: 14px; color: var(--muted);">PLACAR (<span id="total-jogadores">0</span> jogadores):</strong>
+          <div id="lista-jogadores" class="placar-lista"></div>
         </div>
       </div>
       <div id="qrcode"></div>
     </div>
 
-    <div class="pergunta-box">
-      <div class="muted">Pergunta atual (<span id="indice-pergunta">1</span>/<span id="total-perguntas">0</span>)</div>
-      <h2 id="texto-pergunta" style="margin: 8px 0 0;">A carregar...</h2>
-      <div id="cronometro" class="cronometro">--</div>
+    <div class="pergunta-card">
+      <div class="muted" style="font-weight: 700; font-size: 14px;">
+        PERGUNTA <span id="indice-pergunta">1</span> DE <span id="total-perguntas">0</span>
+      </div>
+      <div id="texto-pergunta" class="pergunta-texto">Aguardando início...</div>
+      <div id="host-alternativas" class="alternativas-grid oculto"></div>
     </div>
 
-    <div id="banner-vencedor" class="vencedor oculto"></div>
+    <div id="banner-host" class="banner-status oculto"></div>
 
-    <div class="linha">
-      <button id="btn-iniciar-ronda" class="btn-verde">Iniciar Contagem e Liberar Botões</button>
-      <button id="btn-proxima-pergunta" class="btn-neutro">Próxima Pergunta</button>
+    <div class="controles">
+      <button id="btn-liberar" class="btn-verde">Liberar Pergunta e Botões</button>
+      <button id="btn-reabrir" class="btn-amarelo oculto">Errado! Liberar para outros</button>
+      <button id="btn-proxima" class="btn-neutro">Próxima Pergunta</button>
       <button id="btn-nova-sala" class="btn-neutro">Nova Sala</button>
     </div>
   </div>
 
-  <!-- ECRÃ DO JOGADOR (TELEMÓVEL) -->
-  <div id="ecra-jogador" class="caixa oculto">
-    <p class="muted">Sala: <strong id="sala-jogador-texto"></strong></p>
+  <!-- TELA DO JOGADOR (CELULAR) -->
+  <div id="ecra-jogador" class="container oculto" style="max-width: 540px;">
+    <span class="badge-sala">SALA: <span id="sala-jogador-texto"></span></span>
 
     <div id="passo-nome">
-      <h2>Digite o seu nome para jogar</h2>
-      <div class="linha">
-        <input id="input-nome" type="text" maxlength="24" placeholder="Ex.: Ana, Lucas..." />
+      <h2>Qual é o seu nome?</h2>
+      <p class="muted">Digite seu nome para entrar no placar da tela principal.</p>
+      <div class="input-grupo">
+        <input id="input-nome" type="text" maxlength="20" placeholder="Ex.: Daniel, Ana..." />
         <button id="btn-entrar">Entrar</button>
       </div>
     </div>
 
     <div id="passo-jogo" class="oculto">
-      <h2>Olá, <span id="nome-exibido"></span>!</h2>
-      <div id="status-jogador" class="status-jogador">A aguardar que o apresentador inicie a pergunta...</div>
-      <button id="btn-responder" class="botao-gigante" disabled>CARREGAR PRIMEIRO!</button>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h3 style="margin: 0;">Jogador: <span id="nome-exibido" style="color: var(--primary);"></span></h3>
+        <span class="jogador-pontos"><span id="meus-pontos">0</span> pts</span>
+      </div>
+
+      <div id="status-jogador" class="banner-status">Aguardando o apresentador liberar a pergunta...</div>
+
+      <!-- Pergunta e alternativas visíveis no celular quando liberada -->
+      <div id="jogador-pergunta-box" class="pergunta-card oculto" style="padding: 18px;">
+        <div id="jogador-texto-pergunta" style="font-size: 18px; font-weight: 700; margin-bottom: 14px;"></div>
+        <div id="jogador-alternativas" class="alternativas-grid"></div>
+      </div>
+
+      <!-- Botão gigante para bater primeiro -->
+      <button id="btn-buzina" class="botao-buzina" disabled>EU SEI! (BATER)</button>
     </div>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
     import {
-      getDatabase, ref, set, update, onValue, push
+      getDatabase, ref, set, update, onValue, runTransaction
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
-    // Configuração do seu projeto Firebase
     const firebaseConfig = {
       apiKey: "AIzaSyBrjZbFbXSRpR9hqzod2t4QfiHDqzduXGI",
       authDomain: "jogo-de-perguntas-dc1e7.firebaseapp.com",
@@ -196,14 +376,31 @@
       measurementId: "G-Q06VE65RQF"
     };
 
-    // Edite aqui as perguntas e o tempo (em segundos) de cada ronda
+    // EDITE SUAS PERGUNTAS AQUI (correta: 0 = A, 1 = B, 2 = C, 3 = D)
     const PERGUNTAS = [
-      { texto: "Qual é o planeta mais próximo do Sol?", tempo: 10 },
-      { texto: "Em que ano o homem pisou na Lua pela primeira vez?", tempo: 10 },
-      { texto: "Qual é o maior oceano da Terra?", tempo: 10 },
-      { texto: "Quantos lados tem um hexágono?", tempo: 8 }
+      {
+        texto: "Qual é o planeta mais próximo do Sol?",
+        opcoes: ["Vênus", "Mercúrio", "Marte", "Júpiter"],
+        correta: 1
+      },
+      {
+        texto: "Em que ano o homem pisou na Lua pela primeira vez?",
+        opcoes: ["1965", "1972", "1969", "1959"],
+        correta: 2
+      },
+      {
+        texto: "Qual é o maior oceano da Terra?",
+        opcoes: ["Oceano Atlântico", "Oceano Índico", "Oceano Ártico", "Oceano Pacífico"],
+        correta: 3
+      },
+      {
+        texto: "Quantos lados tem um hexágono?",
+        opcoes: ["6 lados", "5 lados", "7 lados", "8 lados"],
+        correta: 0
+      }
     ];
 
+    const LETRAS = ["A", "B", "C", "D"];
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
@@ -219,171 +416,207 @@
     function gerarCodigoSala() {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       let cod = "";
-      for (let i = 0; i < 5; i++) {
-        cod += chars[Math.floor(Math.random() * chars.length)];
-      }
+      for (let i = 0; i < 5; i++) cod += chars[Math.floor(Math.random() * chars.length)];
       return cod;
     }
 
-    // ---------------- MODO MONITOR ----------------
+    // ================= MODO MONITOR (HOST) =================
     function iniciarModoHost() {
       document.getElementById("ecra-host").classList.remove("oculto");
 
       let salaId = sessionStorage.getItem("sala_host") || gerarCodigoSala();
       sessionStorage.setItem("sala_host", salaId);
 
-      const salaRef = ref(db, `salas/${salaId}`);
-      let intervaloCronometro = null;
-
-      function configurarNovaSala(novoId) {
-        salaId = novoId;
-        sessionStorage.setItem("sala_host", salaId);
-        document.getElementById("codigo-sala").textContent = salaId;
-
+      function renderizarQR(id) {
+        document.getElementById("codigo-sala").textContent = id;
         const baseUrl = window.location.href.split("?")[0];
-        const urlJogador = `${baseUrl}?sala=${salaId}`;
+        const urlJogador = `${baseUrl}?sala=${id}`;
         document.getElementById("link-jogador").textContent = urlJogador;
 
-        const qrContainer = document.getElementById("qrcode");
-        qrContainer.innerHTML = "";
-        new QRCode(qrContainer, { text: urlJogador, width: 150, height: 150 });
+        const qrEl = document.getElementById("qrcode");
+        qrEl.innerHTML = "";
+        new QRCode(qrEl, { text: urlJogador, width: 145, height: 145 });
+      }
 
-        set(ref(db, `salas/${salaId}`), {
+      renderizarQR(salaId);
+
+      function iniciarEstadoSala(id) {
+        set(ref(db, `salas/${id}`), {
           indicePergunta: 0,
-          estado: "aguardando", // "aguardando" | "ativa" | "encerrada"
-          vencedor: null,
-          rondaId: Date.now()
+          estado: "aguardando", // "aguardando" | "ativa" | "respondendo" | "resultado"
+          quemBateu: null,
+          respostaEscolhida: null,
+          acertou: null,
+          bloqueados: {}
         });
       }
 
-      document.getElementById("codigo-sala").textContent = salaId;
-      const baseUrl = window.location.href.split("?")[0];
-      const urlJogador = `${baseUrl}?sala=${salaId}`;
-      document.getElementById("link-jogador").textContent = urlJogador;
-      new QRCode(document.getElementById("qrcode"), { text: urlJogador, width: 150, height: 150 });
-
-      // Garante estrutura inicial se a sala ainda não existir
-      onValue(salaRef, (snap) => {
+      onValue(ref(db, `salas/${salaId}`), (snap) => {
         const dados = snap.val();
         if (!dados) {
-          set(salaRef, {
-            indicePergunta: 0,
-            estado: "aguardando",
-            vencedor: null,
-            rondaId: Date.now()
-          });
+          iniciarEstadoSala(salaId);
           return;
         }
 
         const idx = dados.indicePergunta || 0;
-        const perguntaAtual = PERGUNTAS[idx] || {
-          texto: "Fim das perguntas! Pode recomeçar na 'Próxima Pergunta'.",
-          tempo: 0
-        };
+        const pergunta = PERGUNTAS[idx];
 
-        document.getElementById("indice-pergunta").textContent = Math.min(idx + 1, PERGUNTAS.length);
+        document.getElementById("indice-pergunta").textContent = idx + 1;
         document.getElementById("total-perguntas").textContent = PERGUNTAS.length;
-        document.getElementById("texto-pergunta").textContent = perguntaAtual.texto;
 
+        // Placar dos jogadores
         const jogadoresObj = dados.jogadores || {};
-        const nomes = Object.values(jogadoresObj).map((j) => j.nome);
-        document.getElementById("total-jogadores").textContent = nomes.length;
-        const listaEl = document.getElementById("lista-jogadores");
-        listaEl.innerHTML = "";
-        nomes.forEach((nome) => {
-          const span = document.createElement("span");
-          span.className = "tag";
-          span.textContent = nome;
-          listaEl.appendChild(span);
+        const listaJogadores = Object.entries(jogadoresObj).map(([id, j]) => ({ id, ...j }));
+        listaJogadores.sort((a, b) => (b.pontos || 0) - (a.pontos || 0));
+
+        document.getElementById("total-jogadores").textContent = listaJogadores.length;
+        const placarEl = document.getElementById("lista-jogadores");
+        placarEl.innerHTML = "";
+        listaJogadores.forEach((j) => {
+          const card = document.createElement("div");
+          card.className = "jogador-card";
+          card.innerHTML = `<span>${j.nome}</span><span class="jogador-pontos">${j.pontos || 0}</span>`;
+          placarEl.appendChild(card);
         });
 
-        const banner = document.getElementById("banner-vencedor");
-        if (dados.vencedor) {
-          clearInterval(intervaloCronometro);
-          banner.classList.remove("oculto");
-          banner.textContent = `Primeiro a carregar: ${dados.vencedor.nome}!`;
-          document.getElementById("btn-iniciar-ronda").disabled = true;
-        } else {
-          banner.classList.add("oculto");
-          document.getElementById("btn-iniciar-ronda").disabled = (dados.estado === "ativa");
-        }
+        // Exibição da Pergunta e Alternativas no Monitor
+        const textoEl = document.getElementById("texto-pergunta");
+        const altGrid = document.getElementById("host-alternativas");
 
         if (dados.estado === "aguardando") {
-          clearInterval(intervaloCronometro);
-          document.getElementById("cronometro").textContent = perguntaAtual.tempo ? `${perguntaAtual.tempo}s` : "--";
-        }
-      }, { onlyOnce: false });
+          textoEl.textContent = "Clique em 'Liberar Pergunta e Botões' para mostrar a pergunta...";
+          altGrid.classList.add("oculto");
+        } else {
+          textoEl.textContent = pergunta.texto;
+          altGrid.classList.remove("oculto");
+          altGrid.innerHTML = "";
 
-      document.getElementById("btn-iniciar-ronda").addEventListener("click", () => {
-        onValue(ref(db, `salas/${salaId}/indicePergunta`), (snap) => {
-          const idx = snap.val() || 0;
-          const duracao = (PERGUNTAS[idx] && PERGUNTAS[idx].tempo) || 10;
-          const fimEm = Date.now() + duracao * 1000;
+          pergunta.opcoes.forEach((opcao, i) => {
+            const div = document.createElement("div");
+            div.className = "alt-item";
+
+            if (dados.estado === "resultado") {
+              if (i === pergunta.correta) div.classList.add("alt-correta");
+              else if (i === dados.respostaEscolhida && !dados.acertou) div.classList.add("alt-errada");
+            }
+
+            div.innerHTML = `<span class="alt-letra letra-${i}">${LETRAS[i]}</span><span>${opcao}</span>`;
+            altGrid.appendChild(div);
+          });
+        }
+
+        // Banner de status e botões de controle
+        const banner = document.getElementById("banner-host");
+        const btnLiberar = document.getElementById("btn-liberar");
+        const btnReabrir = document.getElementById("btn-reabrir");
+
+        banner.className = "banner-status oculto";
+        btnReabrir.classList.add("oculto");
+
+        if (dados.estado === "aguardando") {
+          btnLiberar.disabled = false;
+        } else if (dados.estado === "ativa") {
+          btnLiberar.disabled = true;
+          banner.classList.remove("oculto");
+          banner.textContent = "Pergunta na tela! Aguardando alguém apertar o botão primeiro...";
+        } else if (dados.estado === "respondendo" && dados.quemBateu) {
+          btnLiberar.disabled = true;
+          banner.classList.remove("oculto");
+          banner.classList.add("banner-alerta");
+          banner.textContent = `⚡ ${dados.quemBateu.nome} apertou primeiro! Escolhendo alternativa no celular...`;
+        } else if (dados.estado === "resultado" && dados.quemBateu) {
+          btnLiberar.disabled = true;
+          banner.classList.remove("oculto");
+          const letraMarcada = LETRAS[dados.respostaEscolhida];
+          if (dados.acertou) {
+            banner.classList.add("banner-acerto");
+            banner.textContent = `✅ ${dados.quemBateu.nome} marcou (${letraMarcada}) e ACERTOU! (+10 pontos)`;
+          } else {
+            banner.classList.add("banner-erro");
+            banner.textContent = `❌ ${dados.quemBateu.nome} marcou (${letraMarcada}) e ERROU!`;
+            btnReabrir.classList.remove("oculto");
+          }
+        }
+      });
+
+      document.getElementById("btn-liberar").addEventListener("click", () => {
+        update(ref(db, `salas/${salaId}`), {
+          estado: "ativa",
+          quemBateu: null,
+          respostaEscolhida: null,
+          acertou: null,
+          bloqueados: {}
+        });
+      });
+
+      document.getElementById("btn-reabrir").addEventListener("click", () => {
+        onValue(ref(db, `salas/${salaId}`), (snap) => {
+          const dados = snap.val();
+          if (!dados || !dados.quemBateu) return;
+          const bloqueados = dados.bloqueados || {};
+          bloqueados[dados.quemBateu.id] = true;
 
           update(ref(db, `salas/${salaId}`), {
             estado: "ativa",
-            vencedor: null,
-            fimEm,
-            rondaId: Date.now()
+            quemBateu: null,
+            respostaEscolhida: null,
+            acertou: null,
+            bloqueados
           });
-
-          clearInterval(intervaloCronometro);
-          intervaloCronometro = setInterval(() => {
-            const restante = Math.max(0, Math.ceil((fimEm - Date.now()) / 1000));
-            document.getElementById("cronometro").textContent = `${restante}s`;
-            if (restante <= 0) {
-              clearInterval(intervaloCronometro);
-              update(ref(db, `salas/${salaId}`), { estado: "encerrada" });
-            }
-          }, 100);
         }, { onlyOnce: true });
       });
 
-      document.getElementById("btn-proxima-pergunta").addEventListener("click", () => {
-        clearInterval(intervaloCronometro);
+      document.getElementById("btn-proxima").addEventListener("click", () => {
         onValue(ref(db, `salas/${salaId}/indicePergunta`), (snap) => {
           const atual = snap.val() || 0;
           const proximo = (atual + 1) % PERGUNTAS.length;
           update(ref(db, `salas/${salaId}`), {
             indicePergunta: proximo,
             estado: "aguardando",
-            vencedor: null,
-            rondaId: Date.now()
+            quemBateu: null,
+            respostaEscolhida: null,
+            acertou: null,
+            bloqueados: {}
           });
         }, { onlyOnce: true });
       });
 
       document.getElementById("btn-nova-sala").addEventListener("click", () => {
-        clearInterval(intervaloCronometro);
-        configurarNovaSala(gerarCodigoSala());
+        salaId = gerarCodigoSala();
+        sessionStorage.setItem("sala_host", salaId);
+        renderizarQR(salaId);
+        iniciarEstadoSala(salaId);
       });
     }
 
-    // ---------------- MODO JOGADOR ----------------
+    // ================= MODO JOGADOR (CELULAR) =================
     function iniciarModoJogador(salaId) {
       document.getElementById("ecra-jogador").classList.remove("oculto");
       document.getElementById("sala-jogador-texto").textContent = salaId;
 
+      let meuId = sessionStorage.getItem(`jogador_id_${salaId}`) || ("jog_" + Math.random().toString(36).slice(2, 9));
+      sessionStorage.setItem(`jogador_id_${salaId}`, meuId);
       let meuNome = "";
-      let jaCarregouNestaRonda = false;
-      let ultimaRondaVista = null;
 
       const btnEntrar = document.getElementById("btn-entrar");
       const inputNome = document.getElementById("input-nome");
-      const btnResponder = document.getElementById("btn-responder");
+      const btnBuzina = document.getElementById("btn-buzina");
       const statusEl = document.getElementById("status-jogador");
+      const perguntaBox = document.getElementById("jogador-pergunta-box");
+      const altContainer = document.getElementById("jogador-alternativas");
 
       btnEntrar.addEventListener("click", () => {
         const nome = inputNome.value.trim();
         if (!nome) return;
         meuNome = nome;
+
         document.getElementById("nome-exibido").textContent = meuNome;
         document.getElementById("passo-nome").classList.add("oculto");
         document.getElementById("passo-jogo").classList.remove("oculto");
 
-        push(ref(db, `salas/${salaId}/jogadores`), {
+        set(ref(db, `salas/${salaId}/jogadores/${meuId}`), {
           nome: meuNome,
-          entrouEm: Date.now()
+          pontos: 0
         });
       });
 
@@ -391,44 +624,115 @@
         const sala = snap.val();
         if (!sala || !meuNome) return;
 
-        if (sala.rondaId !== ultimaRondaVista) {
-          ultimaRondaVista = sala.rondaId;
-          jaCarregouNestaRonda = false;
+        // Atualiza meus pontos
+        if (sala.jogadores && sala.jogadores[meuId]) {
+          document.getElementById("meus-pontos").textContent = sala.jogadores[meuId].pontos || 0;
         }
 
-        if (sala.vencedor) {
-          btnResponder.disabled = true;
-          if (sala.vencedor.nome === meuNome) {
-            statusEl.textContent = "Você foi o mais rápido nesta ronda!";
-          } else {
-            statusEl.textContent = `${sala.vencedor.nome} carregou primeiro.`;
-          }
+        const idx = sala.indicePergunta || 0;
+        const pergunta = PERGUNTAS[idx];
+        const estouBloqueado = sala.bloqueados && sala.bloqueados[meuId];
+        const souQuemBateu = sala.quemBateu && sala.quemBateu.id === meuId;
+
+        statusEl.className = "banner-status";
+
+        if (sala.estado === "aguardando") {
+          perguntaBox.classList.add("oculto");
+          btnBuzina.classList.remove("oculto");
+          btnBuzina.disabled = true;
+          statusEl.textContent = "Aguardando o apresentador liberar a próxima pergunta...";
           return;
         }
 
-        if (sala.estado === "ativa" && !jaCarregouNestaRonda) {
-          btnResponder.disabled = false;
-          statusEl.textContent = "Pergunta liberada! Carregue já!";
-        } else if (sala.estado === "encerrada") {
-          btnResponder.disabled = true;
-          statusEl.textContent = "O tempo terminou.";
-        } else {
-          btnResponder.disabled = true;
-          statusEl.textContent = "A aguardar a próxima contagem...";
+        // Mostra a pergunta e as 4 alternativas no celular
+        perguntaBox.classList.remove("oculto");
+        document.getElementById("jogador-texto-pergunta").textContent = pergunta.texto;
+        altContainer.innerHTML = "";
+
+        const podeEscolherAlternativa = (sala.estado === "respondendo" && souQuemBateu);
+
+        pergunta.opcoes.forEach((opcao, i) => {
+          const btnAlt = document.createElement("button");
+          btnAlt.className = "alt-item";
+          btnAlt.disabled = !podeEscolherAlternativa;
+
+          if (sala.estado === "resultado") {
+            if (i === pergunta.correta) btnAlt.classList.add("alt-correta");
+            else if (i === sala.respostaEscolhida && !sala.acertou) btnAlt.classList.add("alt-errada");
+          }
+
+          btnAlt.innerHTML = `<span class="alt-letra letra-${i}">${LETRAS[i]}</span><span>${opcao}</span>`;
+
+          if (podeEscolherAlternativa) {
+            btnAlt.addEventListener("click", () => responderAlternativa(i, pergunta.correta));
+          }
+
+          altContainer.appendChild(btnAlt);
+        });
+
+        if (sala.estado === "ativa") {
+          btnBuzina.classList.remove("oculto");
+          if (estouBloqueado) {
+            btnBuzina.disabled = true;
+            statusEl.classList.add("banner-erro");
+            statusEl.textContent = "Você já errou esta pergunta. Aguarde os outros!";
+          } else {
+            btnBuzina.disabled = false;
+            statusEl.textContent = "Valendo! Aperte o botão verde primeiro para responder!";
+          }
+        } else if (sala.estado === "respondendo") {
+          if (souQuemBateu) {
+            btnBuzina.classList.add("oculto");
+            statusEl.classList.add("banner-alerta");
+            statusEl.textContent = "Você bateu primeiro! Toque na alternativa correta acima:";
+          } else {
+            btnBuzina.classList.remove("oculto");
+            btnBuzina.disabled = true;
+            statusEl.textContent = `${sala.quemBateu.nome} apertou primeiro e está respondendo...`;
+          }
+        } else if (sala.estado === "resultado") {
+          btnBuzina.classList.remove("oculto");
+          btnBuzina.disabled = true;
+          if (sala.acertou) {
+            statusEl.classList.add("banner-acerto");
+            statusEl.textContent = `${sala.quemBateu.nome} acertou a resposta!`;
+          } else {
+            statusEl.classList.add("banner-erro");
+            statusEl.textContent = `${sala.quemBateu.nome} errou! Aguarde o apresentador.`;
+          }
         }
       });
 
-      btnResponder.addEventListener("click", () => {
-        if (!meuNome || jaCarregouNestaRonda) return;
-        jaCarregouNestaRonda = true;
-        btnResponder.disabled = true;
+      // Garante via transação que apenas o primeiro clique vence
+      btnBuzina.addEventListener("click", () => {
+        if (!meuNome) return;
+        btnBuzina.disabled = true;
 
-        // Grava o vencedor apenas se ainda não houver ninguém registado
-        set(ref(db, `salas/${salaId}/vencedor`), {
-          nome: meuNome,
-          timestamp: Date.now()
-        }).catch(() => {});
+        runTransaction(ref(db, `salas/${salaId}`), (salaAtual) => {
+          if (!salaAtual || salaAtual.estado !== "ativa") return;
+          if (salaAtual.bloqueados && salaAtual.bloqueados[meuId]) return;
+
+          salaAtual.estado = "respondendo";
+          salaAtual.quemBateu = { id: meuId, nome: meuNome };
+          return salaAtual;
+        });
       });
+
+      function responderAlternativa(indiceEscolhido, indiceCorreto) {
+        const acertou = (indiceEscolhido === indiceCorreto);
+
+        update(ref(db, `salas/${salaId}`), {
+          estado: "resultado",
+          respostaEscolhida: indiceEscolhido,
+          acertou
+        });
+
+        if (acertou) {
+          runTransaction(ref(db, `salas/${salaId}/jogadores/${meuId}/pontos`), (pts) => {
+            return (pts || 0) + 10;
+          });
+        }
+      }
     }
   </script>
 </body>
