@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quiz Show — Quem Sabe Responde!</title>
+  <title>Quiz Show — Disputa Simultânea</title>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -41,7 +41,7 @@
 
     .container {
       width: 100%;
-      max-width: 960px;
+      max-width: 980px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 24px;
@@ -53,7 +53,6 @@
     .muted { color: var(--muted); }
     .oculto { display: none !important; }
 
-    /* Botões Gerais */
     button {
       padding: 14px 22px;
       border: none;
@@ -73,7 +72,7 @@
       transform: scale(0.98);
     }
     button:disabled {
-      opacity: 0.4;
+      opacity: 0.45;
       cursor: not-allowed;
     }
 
@@ -81,16 +80,15 @@
     .btn-amarelo { background: var(--warning); color: #451a03; }
     .btn-neutro { background: var(--surface-light); color: var(--text); border: 1px solid var(--border); }
 
-    /* Cabeçalho do Host */
     .host-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 24px;
       flex-wrap: wrap;
-      padding-bottom: 24px;
+      padding-bottom: 22px;
       border-bottom: 1px solid var(--border);
-      margin-bottom: 24px;
+      margin-bottom: 22px;
     }
 
     .badge-sala {
@@ -113,7 +111,6 @@
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
     }
 
-    /* Placar e Jogadores */
     .placar-lista {
       display: flex;
       flex-wrap: wrap;
@@ -141,7 +138,6 @@
       font-size: 13px;
     }
 
-    /* Área da Pergunta */
     .pergunta-card {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -151,13 +147,12 @@
     }
 
     .pergunta-texto {
-      font-size: 26px;
+      font-size: 25px;
       font-weight: 700;
       line-height: 1.35;
       margin: 10px 0 20px;
     }
 
-    /* Grid de 4 Alternativas */
     .alternativas-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -172,7 +167,7 @@
         padding: 20px;
       }
       .pergunta-texto {
-        font-size: 21px;
+        font-size: 20px;
       }
     }
 
@@ -219,21 +214,75 @@
       background: rgba(239, 68, 68, 0.2) !important;
     }
 
-    /* Banner de Status / Vencedor */
-    .banner-status {
-      padding: 18px 22px;
-      border-radius: 14px;
-      font-size: 19px;
-      font-weight: 700;
-      margin-bottom: 20px;
-      border: 1px solid var(--border);
-      background: var(--surface-light);
+    .alt-escolhida {
+      border-color: var(--primary) !important;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
     }
 
-    .banner-alerta {
-      background: rgba(245, 158, 11, 0.15);
-      border-color: var(--warning);
-      color: #fde68a;
+    /* Ordem de Resposta na Tela Principal */
+    .ordem-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px 24px;
+      margin-bottom: 22px;
+    }
+
+    .ordem-lista {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .ordem-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: var(--surface-light);
+      border: 1px solid var(--border);
+      font-size: 16px;
+    }
+
+    .ordem-item.acertou {
+      border-color: rgba(34, 197, 94, 0.55);
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    .ordem-item.errou {
+      border-color: rgba(239, 68, 68, 0.45);
+      background: rgba(239, 68, 68, 0.10);
+    }
+
+    .tag-pontos {
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .pts-ganho {
+      background: rgba(34, 197, 94, 0.22);
+      color: #86efac;
+    }
+
+    .pts-zero {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+
+    .banner-status {
+      padding: 16px 20px;
+      border-radius: 14px;
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 18px;
+      border: 1px solid var(--border);
+      background: var(--surface-light);
     }
 
     .banner-acerto {
@@ -254,7 +303,6 @@
       flex-wrap: wrap;
     }
 
-    /* Tela do Jogador (Celular) */
     .input-grupo {
       display: flex;
       gap: 10px;
@@ -271,25 +319,6 @@
       color: var(--text);
       font-size: 17px;
     }
-
-    .botao-buzina {
-      width: 100%;
-      height: 190px;
-      font-size: 30px;
-      font-weight: 900;
-      border-radius: 22px;
-      background: linear-gradient(135deg, #22c55e, #16a34a);
-      color: #052e16;
-      box-shadow: 0 12px 30px rgba(34, 197, 94, 0.35);
-      margin-top: 16px;
-      letter-spacing: 1px;
-    }
-
-    .botao-buzina:disabled {
-      background: var(--surface-light);
-      color: var(--muted);
-      box-shadow: none;
-    }
   </style>
 </head>
 <body>
@@ -302,7 +331,7 @@
         <h2 style="margin-bottom: 6px;">Escaneie o QR Code para jogar</h2>
         <p class="muted" id="link-jogador" style="font-size: 13px; word-break: break-all;"></p>
         <div>
-          <strong style="font-size: 14px; color: var(--muted);">PLACAR (<span id="total-jogadores">0</span> jogadores):</strong>
+          <strong style="font-size: 14px; color: var(--muted);">PLACAR GERAL (<span id="total-jogadores">0</span> jogadores):</strong>
           <div id="lista-jogadores" class="placar-lista"></div>
         </div>
       </div>
@@ -317,18 +346,26 @@
       <div id="host-alternativas" class="alternativas-grid oculto"></div>
     </div>
 
-    <div id="banner-host" class="banner-status oculto"></div>
+    <div class="ordem-box">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <h3 style="margin: 0; font-size: 18px;">Ordem de resposta da rodada</h3>
+        <span class="muted" style="font-size: 13px;">Acerto = 50 pts • 1º a responder = +10 pts bônus • Erro = 0 pts</span>
+      </div>
+      <div id="ordem-respostas" class="ordem-lista">
+        <p class="muted" style="margin: 0;">Nenhuma resposta registrada nesta rodada ainda.</p>
+      </div>
+    </div>
 
     <div class="controles">
-      <button id="btn-liberar" class="btn-verde">Liberar Pergunta e Botões</button>
-      <button id="btn-reabrir" class="btn-amarelo oculto">Errado! Liberar para outros</button>
+      <button id="btn-liberar" class="btn-verde">Liberar Pergunta</button>
+      <button id="btn-revelar" class="btn-amarelo" disabled>Revelar Gabarito</button>
       <button id="btn-proxima" class="btn-neutro">Próxima Pergunta</button>
       <button id="btn-nova-sala" class="btn-neutro">Nova Sala</button>
     </div>
   </div>
 
   <!-- TELA DO JOGADOR (CELULAR) -->
-  <div id="ecra-jogador" class="container oculto" style="max-width: 540px;">
+  <div id="ecra-jogador" class="container oculto" style="max-width: 560px;">
     <span class="badge-sala">SALA: <span id="sala-jogador-texto"></span></span>
 
     <div id="passo-nome">
@@ -341,21 +378,17 @@
     </div>
 
     <div id="passo-jogo" class="oculto">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
         <h3 style="margin: 0;">Jogador: <span id="nome-exibido" style="color: var(--primary);"></span></h3>
         <span class="jogador-pontos"><span id="meus-pontos">0</span> pts</span>
       </div>
 
       <div id="status-jogador" class="banner-status">Aguardando o apresentador liberar a pergunta...</div>
 
-      <!-- Pergunta e alternativas visíveis no celular quando liberada -->
       <div id="jogador-pergunta-box" class="pergunta-card oculto" style="padding: 18px;">
-        <div id="jogador-texto-pergunta" style="font-size: 18px; font-weight: 700; margin-bottom: 14px;"></div>
+        <div id="jogador-texto-pergunta" style="font-size: 19px; font-weight: 700; margin-bottom: 16px;"></div>
         <div id="jogador-alternativas" class="alternativas-grid"></div>
       </div>
-
-      <!-- Botão gigante para bater primeiro -->
-      <button id="btn-buzina" class="botao-buzina" disabled>EU SEI! (BATER)</button>
     </div>
   </div>
 
@@ -401,6 +434,9 @@
     ];
 
     const LETRAS = ["A", "B", "C", "D"];
+    const PONTOS_BASE = 50;
+    const BONUS_PRIMEIRO = 10;
+
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
@@ -443,11 +479,8 @@
       function iniciarEstadoSala(id) {
         set(ref(db, `salas/${id}`), {
           indicePergunta: 0,
-          estado: "aguardando", // "aguardando" | "ativa" | "respondendo" | "resultado"
-          quemBateu: null,
-          respostaEscolhida: null,
-          acertou: null,
-          bloqueados: {}
+          estado: "aguardando", // "aguardando" | "ativa" | "revelada"
+          respostas: {}
         });
       }
 
@@ -464,7 +497,7 @@
         document.getElementById("indice-pergunta").textContent = idx + 1;
         document.getElementById("total-perguntas").textContent = PERGUNTAS.length;
 
-        // Placar dos jogadores
+        // Placar geral ordenado por pontuação
         const jogadoresObj = dados.jogadores || {};
         const listaJogadores = Object.entries(jogadoresObj).map(([id, j]) => ({ id, ...j }));
         listaJogadores.sort((a, b) => (b.pontos || 0) - (a.pontos || 0));
@@ -479,12 +512,12 @@
           placarEl.appendChild(card);
         });
 
-        // Exibição da Pergunta e Alternativas no Monitor
+        // Pergunta e alternativas no monitor
         const textoEl = document.getElementById("texto-pergunta");
         const altGrid = document.getElementById("host-alternativas");
 
         if (dados.estado === "aguardando") {
-          textoEl.textContent = "Clique em 'Liberar Pergunta e Botões' para mostrar a pergunta...";
+          textoEl.textContent = "Clique em 'Liberar Pergunta' para todos receberem as 4 alternativas...";
           altGrid.classList.add("oculto");
         } else {
           textoEl.textContent = pergunta.texto;
@@ -494,76 +527,59 @@
           pergunta.opcoes.forEach((opcao, i) => {
             const div = document.createElement("div");
             div.className = "alt-item";
-
-            if (dados.estado === "resultado") {
-              if (i === pergunta.correta) div.classList.add("alt-correta");
-              else if (i === dados.respostaEscolhida && !dados.acertou) div.classList.add("alt-errada");
+            if (dados.estado === "revelada" && i === pergunta.correta) {
+              div.classList.add("alt-correta");
             }
-
             div.innerHTML = `<span class="alt-letra letra-${i}">${LETRAS[i]}</span><span>${opcao}</span>`;
             altGrid.appendChild(div);
           });
         }
 
-        // Banner de status e botões de controle
-        const banner = document.getElementById("banner-host");
-        const btnLiberar = document.getElementById("btn-liberar");
-        const btnReabrir = document.getElementById("btn-reabrir");
+        // Ordem de resposta da rodada
+        const respostasObj = dados.respostas || {};
+        const ordem = Object.values(respostasObj).sort((a, b) => a.ordem - b.ordem);
+        const ordemEl = document.getElementById("ordem-respostas");
 
-        banner.className = "banner-status oculto";
-        btnReabrir.classList.add("oculto");
+        if (ordem.length === 0) {
+          ordemEl.innerHTML = `<p class="muted" style="margin: 0;">Nenhuma resposta registrada nesta rodada ainda.</p>`;
+        } else {
+          ordemEl.innerHTML = "";
+          ordem.forEach((r, pos) => {
+            const item = document.createElement("div");
+            const classeResultado = r.acertou ? "acertou" : "errou";
+            const letraMarcada = LETRAS[r.opcao] || "?";
+            const badgeTexto = r.bonusPrimeiro
+              ? `+${r.pontosGanhos} pts (inclui +${BONUS_PRIMEIRO} bônus 1º!)`
+              : `+${r.pontosGanhos || 0} pts`;
+            const badgeClasse = (r.pontosGanhos || 0) > 0 ? "pts-ganho" : "pts-zero";
 
-        if (dados.estado === "aguardando") {
-          btnLiberar.disabled = false;
-        } else if (dados.estado === "ativa") {
-          btnLiberar.disabled = true;
-          banner.classList.remove("oculto");
-          banner.textContent = "Pergunta na tela! Aguardando alguém apertar o botão primeiro...";
-        } else if (dados.estado === "respondendo" && dados.quemBateu) {
-          btnLiberar.disabled = true;
-          banner.classList.remove("oculto");
-          banner.classList.add("banner-alerta");
-          banner.textContent = `⚡ ${dados.quemBateu.nome} apertou primeiro! Escolhendo alternativa no celular...`;
-        } else if (dados.estado === "resultado" && dados.quemBateu) {
-          btnLiberar.disabled = true;
-          banner.classList.remove("oculto");
-          const letraMarcada = LETRAS[dados.respostaEscolhida];
-          if (dados.acertou) {
-            banner.classList.add("banner-acerto");
-            banner.textContent = `✅ ${dados.quemBateu.nome} marcou (${letraMarcada}) e ACERTOU! (+10 pontos)`;
-          } else {
-            banner.classList.add("banner-erro");
-            banner.textContent = `❌ ${dados.quemBateu.nome} marcou (${letraMarcada}) e ERROU!`;
-            btnReabrir.classList.remove("oculto");
-          }
+            item.className = `ordem-item ${classeResultado}`;
+            item.innerHTML = `
+              <div>
+                <strong>#${pos + 1} ${r.nome}</strong>
+                <span class="muted"> — escolheu <strong>${letraMarcada}</strong> (${r.acertou ? "Acertou" : "Errou"})</span>
+              </div>
+              <span class="tag-pontos ${badgeClasse}">${badgeTexto}</span>
+            `;
+            ordemEl.appendChild(item);
+          });
         }
+
+        document.getElementById("btn-liberar").disabled = (dados.estado === "ativa");
+        document.getElementById("btn-revelar").disabled = (dados.estado !== "ativa");
       });
 
       document.getElementById("btn-liberar").addEventListener("click", () => {
         update(ref(db, `salas/${salaId}`), {
           estado: "ativa",
-          quemBateu: null,
-          respostaEscolhida: null,
-          acertou: null,
-          bloqueados: {}
+          respostas: {}
         });
       });
 
-      document.getElementById("btn-reabrir").addEventListener("click", () => {
-        onValue(ref(db, `salas/${salaId}`), (snap) => {
-          const dados = snap.val();
-          if (!dados || !dados.quemBateu) return;
-          const bloqueados = dados.bloqueados || {};
-          bloqueados[dados.quemBateu.id] = true;
-
-          update(ref(db, `salas/${salaId}`), {
-            estado: "ativa",
-            quemBateu: null,
-            respostaEscolhida: null,
-            acertou: null,
-            bloqueados
-          });
-        }, { onlyOnce: true });
+      document.getElementById("btn-revelar").addEventListener("click", () => {
+        update(ref(db, `salas/${salaId}`), {
+          estado: "revelada"
+        });
       });
 
       document.getElementById("btn-proxima").addEventListener("click", () => {
@@ -573,10 +589,7 @@
           update(ref(db, `salas/${salaId}`), {
             indicePergunta: proximo,
             estado: "aguardando",
-            quemBateu: null,
-            respostaEscolhida: null,
-            acertou: null,
-            bloqueados: {}
+            respostas: {}
           });
         }, { onlyOnce: true });
       });
@@ -600,7 +613,6 @@
 
       const btnEntrar = document.getElementById("btn-entrar");
       const inputNome = document.getElementById("input-nome");
-      const btnBuzina = document.getElementById("btn-buzina");
       const statusEl = document.getElementById("status-jogador");
       const perguntaBox = document.getElementById("jogador-pergunta-box");
       const altContainer = document.getElementById("jogador-alternativas");
@@ -624,114 +636,110 @@
         const sala = snap.val();
         if (!sala || !meuNome) return;
 
-        // Atualiza meus pontos
         if (sala.jogadores && sala.jogadores[meuId]) {
           document.getElementById("meus-pontos").textContent = sala.jogadores[meuId].pontos || 0;
         }
 
         const idx = sala.indicePergunta || 0;
         const pergunta = PERGUNTAS[idx];
-        const estouBloqueado = sala.bloqueados && sala.bloqueados[meuId];
-        const souQuemBateu = sala.quemBateu && sala.quemBateu.id === meuId;
+        const respostasObj = sala.respostas || {};
+        const minhaResposta = respostasObj[meuId];
 
         statusEl.className = "banner-status";
 
         if (sala.estado === "aguardando") {
           perguntaBox.classList.add("oculto");
-          btnBuzina.classList.remove("oculto");
-          btnBuzina.disabled = true;
           statusEl.textContent = "Aguardando o apresentador liberar a próxima pergunta...";
           return;
         }
 
-        // Mostra a pergunta e as 4 alternativas no celular
         perguntaBox.classList.remove("oculto");
         document.getElementById("jogador-texto-pergunta").textContent = pergunta.texto;
         altContainer.innerHTML = "";
 
-        const podeEscolherAlternativa = (sala.estado === "respondendo" && souQuemBateu);
+        const podeEscolher = (sala.estado === "ativa" && !minhaResposta);
 
         pergunta.opcoes.forEach((opcao, i) => {
           const btnAlt = document.createElement("button");
           btnAlt.className = "alt-item";
-          btnAlt.disabled = !podeEscolherAlternativa;
+          btnAlt.disabled = !podeEscolher;
 
-          if (sala.estado === "resultado") {
-            if (i === pergunta.correta) btnAlt.classList.add("alt-correta");
-            else if (i === sala.respostaEscolhida && !sala.acertou) btnAlt.classList.add("alt-errada");
+          if (minhaResposta && minhaResposta.opcao === i) {
+            btnAlt.classList.add("alt-escolhida");
+          }
+
+          if (sala.estado === "revelada") {
+            if (i === pergunta.correta) {
+              btnAlt.classList.add("alt-correta");
+            } else if (minhaResposta && minhaResposta.opcao === i && !minhaResposta.acertou) {
+              btnAlt.classList.add("alt-errada");
+            }
           }
 
           btnAlt.innerHTML = `<span class="alt-letra letra-${i}">${LETRAS[i]}</span><span>${opcao}</span>`;
 
-          if (podeEscolherAlternativa) {
-            btnAlt.addEventListener("click", () => responderAlternativa(i, pergunta.correta));
+          if (podeEscolher) {
+            btnAlt.addEventListener("click", () => enviarResposta(i, pergunta.correta));
           }
 
           altContainer.appendChild(btnAlt);
         });
 
         if (sala.estado === "ativa") {
-          btnBuzina.classList.remove("oculto");
-          if (estouBloqueado) {
-            btnBuzina.disabled = true;
-            statusEl.classList.add("banner-erro");
-            statusEl.textContent = "Você já errou esta pergunta. Aguarde os outros!";
+          if (minhaResposta) {
+            statusEl.textContent = `Resposta enviada (${LETRAS[minhaResposta.opcao]})! Aguarde os outros jogadores...`;
           } else {
-            btnBuzina.disabled = false;
-            statusEl.textContent = "Valendo! Aperte o botão verde primeiro para responder!";
+            statusEl.textContent = "Escolha uma das 4 alternativas! Quem acertar primeiro ganha +10 de bônus.";
           }
-        } else if (sala.estado === "respondendo") {
-          if (souQuemBateu) {
-            btnBuzina.classList.add("oculto");
-            statusEl.classList.add("banner-alerta");
-            statusEl.textContent = "Você bateu primeiro! Toque na alternativa correta acima:";
-          } else {
-            btnBuzina.classList.remove("oculto");
-            btnBuzina.disabled = true;
-            statusEl.textContent = `${sala.quemBateu.nome} apertou primeiro e está respondendo...`;
-          }
-        } else if (sala.estado === "resultado") {
-          btnBuzina.classList.remove("oculto");
-          btnBuzina.disabled = true;
-          if (sala.acertou) {
+        } else if (sala.estado === "revelada") {
+          if (!minhaResposta) {
+            statusEl.textContent = "Gabarito revelado! Você não respondeu nesta rodada.";
+          } else if (minhaResposta.acertou) {
             statusEl.classList.add("banner-acerto");
-            statusEl.textContent = `${sala.quemBateu.nome} acertou a resposta!`;
+            statusEl.textContent = `Você acertou e ganhou +${minhaResposta.pontosGanhos} pontos!`;
           } else {
             statusEl.classList.add("banner-erro");
-            statusEl.textContent = `${sala.quemBateu.nome} errou! Aguarde o apresentador.`;
+            statusEl.textContent = `Você marcou ${LETRAS[minhaResposta.opcao]} e errou (0 pontos).`;
           }
         }
       });
 
-      // Garante via transação que apenas o primeiro clique vence
-      btnBuzina.addEventListener("click", () => {
-        if (!meuNome) return;
-        btnBuzina.disabled = true;
-
-        runTransaction(ref(db, `salas/${salaId}`), (salaAtual) => {
-          if (!salaAtual || salaAtual.estado !== "ativa") return;
-          if (salaAtual.bloqueados && salaAtual.bloqueados[meuId]) return;
-
-          salaAtual.estado = "respondendo";
-          salaAtual.quemBateu = { id: meuId, nome: meuNome };
-          return salaAtual;
-        });
-      });
-
-      function responderAlternativa(indiceEscolhido, indiceCorreto) {
+      function enviarResposta(indiceEscolhido, indiceCorreto) {
         const acertou = (indiceEscolhido === indiceCorreto);
+        let pontosCalculados = 0;
+        let ganhouBonus = false;
 
-        update(ref(db, `salas/${salaId}`), {
-          estado: "resultado",
-          respostaEscolhida: indiceEscolhido,
-          acertou
+        runTransaction(ref(db, `salas/${salaId}/respostas`), (respostasAtuais) => {
+          const lista = respostasAtuais || {};
+          if (lista[meuId]) return lista;
+
+          const jaTeveAcertoAntes = Object.values(lista).some((item) => item && item.acertou);
+          const proximaOrdem = Object.keys(lista).length + 1;
+
+          ganhouBonus = acertou && !jaTeveAcertoAntes;
+          pontosCalculados = acertou ? (PONTOS_BASE + (ganhouBonus ? BONUS_PRIMEIRO : 0)) : 0;
+
+          lista[meuId] = {
+            nome: meuNome,
+            opcao: indiceEscolhido,
+            acertou,
+            pontosGanhos: pontosCalculados,
+            bonusPrimeiro: ganhouBonus,
+            ordem: proximaOrdem
+          };
+
+          return lista;
+        }).then((resultado) => {
+          if (!resultado.committed) return;
+          const dadosGravados = resultado.snapshot.val()?.[meuId];
+          const ptsFinal = dadosGravados ? dadosGravados.pontosGanhos : 0;
+
+          if (ptsFinal > 0) {
+            runTransaction(ref(db, `salas/${salaId}/jogadores/${meuId}/pontos`), (ptsAtual) => {
+              return (ptsAtual || 0) + ptsFinal;
+            });
+          }
         });
-
-        if (acertou) {
-          runTransaction(ref(db, `salas/${salaId}/jogadores/${meuId}/pontos`), (pts) => {
-            return (pts || 0) + 10;
-          });
-        }
       }
     }
   </script>
