@@ -489,6 +489,7 @@
         set(ref(db, `salas/${id}`), {
           indicePergunta: 0,
           estado: "aguardando", // "aguardando" | "ativa" | "revelada"
+          pontosComputados: false,
           respostas: {}
         });
       }
@@ -569,13 +570,15 @@
                 <span class="tag-opcao">Opção ${letraMarcada}</span>
               `;
             } else {
-              // Após revelar: mostra se acertou ou errou e a pontuação
-              const classeResultado = r.acertou ? "revelado-acertou" : "revelado-errou";
-              const situacao = r.acertou ? "Acertou" : "Errou";
+              // Somente após revelar: mostra se acertou ou errou e os pontos ganhos
+              const acertou = (r.opcao === pergunta.correta);
+              const pts = r.pontosGanhos || 0;
+              const classeResultado = acertou ? "revelado-acertou" : "revelado-errou";
+              const situacao = acertou ? "Acertou" : "Errou";
               const badgeTexto = r.bonusPrimeiro
-                ? `Acertou • +${r.pontosGanhos} pts (+${BONUS_PRIMEIRO} bônus 1º!)`
-                : `${situacao} • +${r.pontosGanhos || 0} pts`;
-              const badgeClasse = (r.pontosGanhos || 0) > 0 ? "pts-ganho" : "pts-zero";
+                ? `Acertou • +${pts} pts (+${BONUS_PRIMEIRO} bônus 1º!)`
+                : `${situacao} • +${pts} pts`;
+              const badgeClasse = pts > 0 ? "pts-ganho" : "pts-zero";
 
               item.className = `ordem-item ${classeResultado}`;
               item.innerHTML = `
@@ -598,14 +601,49 @@
       document.getElementById("btn-liberar").addEventListener("click", () => {
         update(ref(db, `salas/${salaId}`), {
           estado: "ativa",
+          pontosComputados: false,
           respostas: {}
         });
       });
 
       document.getElementById("btn-revelar").addEventListener("click", () => {
-        update(ref(db, `salas/${salaId}`), {
-          estado: "revelada"
-        });
+        onValue(ref(db, `salas/${salaId}`), (snap) => {
+          const dados = snap.val();
+          if (!dados || dados.estado === "revelada") return;
+
+          const idx = dados.indicePergunta || 0;
+          const gabarito = PERGUNTAS[idx].correta;
+          const respostasObj = dados.respostas || {};
+
+          // Ordena quem respondeu pela ordem de chegada
+          const entradas = Object.entries(respostasObj).sort((a, b) => a[1].ordem - b[1].ordem);
+          let jaTevePrimeiroAcerto = false;
+          const atualizacoes = { estado: "revelada", pontosComputados: true };
+
+          entradas.forEach(([jogId, resp]) => {
+            const acertou = (resp.opcao === gabarito);
+            let bonus = false;
+            let ganhou = 0;
+
+            if (acertou) {
+              bonus = !jaTevePrimeiroAcerto;
+              jaTevePrimeiroAcerto = true;
+              ganhou = PONTOS_BASE + (bonus ? BONUS_PRIMEIRO : 0);
+            }
+
+            atualizacoes[`respostas/${jogId}/acertou`] = acertou;
+            atualizacoes[`respostas/${jogId}/pontosGanhos`] = ganhou;
+            atualizacoes[`respostas/${jogId}/bonusPrimeiro`] = bonus;
+
+            if (ganhou > 0 && !dados.pontosComputados) {
+              runTransaction(ref(db, `salas/${salaId}/jogadores/${jogId}/pontos`), (ptsAtual) => {
+                return (ptsAtual || 0) + ganhou;
+              });
+            }
+          });
+
+          update(ref(db, `salas/${salaId}`), atualizacoes);
+        }, { onlyOnce: true });
       });
 
       document.getElementById("btn-proxima").addEventListener("click", () => {
@@ -615,6 +653,7 @@
           update(ref(db, `salas/${salaId}`), {
             indicePergunta: proximo,
             estado: "aguardando",
+            pontosComputados: false,
             respostas: {}
           });
         }, { onlyOnce: true });
@@ -696,9 +735,10 @@
           }
 
           if (revelada) {
+            const acertou = minhaResposta && minhaResposta.opcao === pergunta.correta;
             if (i === pergunta.correta) {
               btnAlt.classList.add("alt-correta");
-            } else if (minhaResposta && minhaResposta.opcao === i && !minhaResposta.acertou) {
+            } else if (minhaResposta && minhaResposta.opcao === i && !acertou) {
               btnAlt.classList.add("alt-errada");
             }
           }
@@ -706,7 +746,7 @@
           btnAlt.innerHTML = `<span class="alt-letra letra-${i}">${LETRAS[i]}</span><span>${opcao}</span>`;
 
           if (podeEscolher) {
-            btnAlt.addEventListener("click", () => enviarResposta(i, pergunta.correta));
+            btnAlt.addEventListener("click", () => enviarResposta(i));
           }
 
           altContainer.appendChild(btnAlt);
@@ -721,9 +761,10 @@
         } else if (revelada) {
           if (!minhaResposta) {
             statusEl.textContent = "Gabarito revelado! Você não respondeu nesta rodada.";
-          } else if (minhaResposta.acertou) {
+          } else if (minhaResposta.opcao === pergunta.correta) {
+            const pts = minhaResposta.pontosGanhos || PONTOS_BASE;
             statusEl.classList.add("banner-acerto");
-            statusEl.textContent = `Você acertou e ganhou +${minhaResposta.pontosGanhos} pontos!`;
+            statusEl.textContent = `Você acertou e ganhou +${pts} pontos!`;
           } else {
             statusEl.classList.add("banner-erro");
             statusEl.textContent = `Você marcou ${LETRAS[minhaResposta.opcao]} e errou (0 pontos).`;
@@ -731,41 +772,18 @@
         }
       });
 
-      function enviarResposta(indiceEscolhido, indiceCorreto) {
-        const acertou = (indiceEscolhido === indiceCorreto);
-        let pontosCalculados = 0;
-        let ganhouBonus = false;
-
+      function enviarResposta(indiceEscolhido) {
         runTransaction(ref(db, `salas/${salaId}/respostas`), (respostasAtuais) => {
           const lista = respostasAtuais || {};
           if (lista[meuId]) return lista;
 
-          const jaTeveAcertoAntes = Object.values(lista).some((item) => item && item.acertou);
           const proximaOrdem = Object.keys(lista).length + 1;
-
-          ganhouBonus = acertou && !jaTeveAcertoAntes;
-          pontosCalculados = acertou ? (PONTOS_BASE + (ganhouBonus ? BONUS_PRIMEIRO : 0)) : 0;
-
           lista[meuId] = {
             nome: meuNome,
             opcao: indiceEscolhido,
-            acertou,
-            pontosGanhos: pontosCalculados,
-            bonusPrimeiro: ganhouBonus,
             ordem: proximaOrdem
           };
-
           return lista;
-        }).then((resultado) => {
-          if (!resultado.committed) return;
-          const dadosGravados = resultado.snapshot.val()?.[meuId];
-          const ptsFinal = dadosGravados ? dadosGravados.pontosGanhos : 0;
-
-          if (ptsFinal > 0) {
-            runTransaction(ref(db, `salas/${salaId}/jogadores/${meuId}/pontos`), (ptsAtual) => {
-              return (ptsAtual || 0) + ptsFinal;
-            });
-          }
         });
       }
     }
