@@ -41,7 +41,7 @@
 
     .container {
       width: 100%;
-      max-width: 980px;
+      max-width: 1120px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 24px;
@@ -88,7 +88,7 @@
       flex-wrap: wrap;
       padding-bottom: 22px;
       border-bottom: 1px solid var(--border);
-      margin-bottom: 22px;
+      margin-bottom: 24px;
     }
 
     .badge-sala {
@@ -111,31 +111,66 @@
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
     }
 
-    .placar-lista {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 10px;
+    /* Layout principal com coluna lateral de jogadores */
+    .host-grid {
+      display: grid;
+      grid-template-columns: 1fr 290px;
+      gap: 22px;
+      align-items: start;
+      margin-bottom: 22px;
     }
 
-    .jogador-card {
+    @media (max-width: 860px) {
+      .host-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .painel-jogadores {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+    }
+
+    .painel-jogadores-titulo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .lista-lateral {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 440px;
+      overflow-y: auto;
+    }
+
+    .jogador-linha {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
       background: var(--surface-light);
       border: 1px solid var(--border);
-      padding: 8px 14px;
+      padding: 10px 14px;
       border-radius: 12px;
       font-size: 15px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      font-weight: 600;
     }
 
     .jogador-pontos {
       background: var(--primary);
       color: #082f49;
       font-weight: 800;
-      padding: 2px 8px;
+      padding: 3px 9px;
       border-radius: 8px;
       font-size: 13px;
+      flex-shrink: 0;
     }
 
     .pergunta-card {
@@ -224,7 +259,6 @@
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 20px 24px;
-      margin-bottom: 22px;
     }
 
     .ordem-lista {
@@ -337,31 +371,42 @@
       <div style="flex: 1; min-width: 260px;">
         <span class="badge-sala">SALA: <span id="codigo-sala"></span></span>
         <h2 style="margin-bottom: 6px;">Escaneie o QR Code para jogar</h2>
-        <p class="muted" id="link-jogador" style="font-size: 13px; word-break: break-all;"></p>
-        <div>
-          <strong style="font-size: 14px; color: var(--muted);">PLACAR GERAL (<span id="total-jogadores">0</span> jogadores):</strong>
-          <div id="lista-jogadores" class="placar-lista"></div>
-        </div>
+        <p class="muted" id="link-jogador" style="font-size: 13px; word-break: break-all; margin-bottom: 0;"></p>
       </div>
       <div id="qrcode"></div>
     </div>
 
-    <div class="pergunta-card">
-      <div class="muted" style="font-weight: 700; font-size: 14px;">
-        PERGUNTA <span id="indice-pergunta">1</span> DE <span id="total-perguntas">0</span>
-      </div>
-      <div id="texto-pergunta" class="pergunta-texto">Aguardando início...</div>
-      <div id="host-alternativas" class="alternativas-grid oculto"></div>
-    </div>
+    <div class="host-grid">
+      <div>
+        <div class="pergunta-card">
+          <div class="muted" style="font-weight: 700; font-size: 14px;">
+            PERGUNTA <span id="indice-pergunta">1</span> DE <span id="total-perguntas">0</span>
+          </div>
+          <div id="texto-pergunta" class="pergunta-texto">Aguardando início...</div>
+          <div id="host-alternativas" class="alternativas-grid oculto"></div>
+        </div>
 
-    <div class="ordem-box">
-      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-        <h3 style="margin: 0; font-size: 18px;">Ordem de resposta da rodada</h3>
-        <span class="muted" style="font-size: 13px;">Acerto = 50 pts • 1º a acertar = +10 pts bônus • Erro = 0 pts</span>
+        <div class="ordem-box">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <h3 style="margin: 0; font-size: 18px;">Ordem de resposta da rodada</h3>
+            <span class="muted" style="font-size: 13px;">Acerto = 50 pts • 1º a acertar = +10 pts bônus • Erro = 0 pts</span>
+          </div>
+          <div id="ordem-respostas" class="ordem-lista">
+            <p class="muted" style="margin: 0;">Nenhuma resposta registrada nesta rodada ainda.</p>
+          </div>
+        </div>
       </div>
-      <div id="ordem-respostas" class="ordem-lista">
-        <p class="muted" style="margin: 0;">Nenhuma resposta registrada nesta rodada ainda.</p>
-      </div>
+
+      <!-- COLUNA LATERAL COM TODOS OS JOGADORES DA SALA -->
+      <aside class="painel-jogadores">
+        <div class="painel-jogadores-titulo">
+          <h3 style="margin: 0; font-size: 17px;">Jogadores na sala</h3>
+          <span class="jogador-pontos"><span id="total-jogadores">0</span></span>
+        </div>
+        <div id="lista-jogadores" class="lista-lateral">
+          <p class="muted" style="margin: 0; font-size: 14px;">Ninguém entrou ainda. Escaneie o QR Code!</p>
+        </div>
+      </aside>
     </div>
 
     <div class="controles">
@@ -489,6 +534,7 @@
           indicePergunta: 0,
           estado: "aguardando", // "aguardando" | "ativa" | "revelada"
           pontosComputados: false,
+          perguntasLiberadas: {},
           respostas: {}
         });
       }
@@ -504,11 +550,13 @@
         const pergunta = PERGUNTAS[idx] || PERGUNTAS[0];
         const gabarito = Number(pergunta.correta);
         const revelada = (dados.estado === "revelada");
+        const perguntasLiberadas = dados.perguntasLiberadas || {};
+        const jaFoiLiberada = Boolean(perguntasLiberadas[idx]);
 
         document.getElementById("indice-pergunta").textContent = idx + 1;
         document.getElementById("total-perguntas").textContent = PERGUNTAS.length;
 
-        // Placar geral ordenado por pontuação
+        // Lista lateral de todos os jogadores da sala
         const jogadoresObj = dados.jogadores || {};
         const listaJogadores = Object.entries(jogadoresObj).map(([id, j]) => ({ id, ...j }));
         listaJogadores.sort((a, b) => (Number(b.pontos) || 0) - (Number(a.pontos) || 0));
@@ -516,19 +564,29 @@
         document.getElementById("total-jogadores").textContent = listaJogadores.length;
         const placarEl = document.getElementById("lista-jogadores");
         placarEl.innerHTML = "";
-        listaJogadores.forEach((j) => {
-          const card = document.createElement("div");
-          card.className = "jogador-card";
-          card.innerHTML = `<span>${j.nome}</span><span class="jogador-pontos">${Number(j.pontos) || 0}</span>`;
-          placarEl.appendChild(card);
-        });
+
+        if (listaJogadores.length === 0) {
+          placarEl.innerHTML = `<p class="muted" style="margin: 0; font-size: 14px;">Ninguém entrou ainda. Escaneie o QR Code!</p>`;
+        } else {
+          listaJogadores.forEach((j, i) => {
+            const linha = document.createElement("div");
+            linha.className = "jogador-linha";
+            linha.innerHTML = `
+              <span>${i + 1}. ${j.nome}</span>
+              <span class="jogador-pontos">${Number(j.pontos) || 0} pts</span>
+            `;
+            placarEl.appendChild(linha);
+          });
+        }
 
         // Pergunta e alternativas no monitor
         const textoEl = document.getElementById("texto-pergunta");
         const altGrid = document.getElementById("host-alternativas");
 
         if (dados.estado === "aguardando") {
-          textoEl.textContent = "Clique em 'Liberar Pergunta' para todos receberem as 4 alternativas...";
+          textoEl.textContent = jaFoiLiberada
+            ? "Pergunta já concluída. Clique em 'Próxima Pergunta' para avançar."
+            : "Clique em 'Liberar Pergunta' para todos receberem as 4 alternativas...";
           altGrid.classList.add("oculto");
         } else {
           textoEl.textContent = pergunta.texto;
@@ -563,7 +621,6 @@
             const letraMarcada = LETRAS[opcaoNum] || "?";
 
             if (!revelada) {
-              // Antes de revelar: mostra apenas nome na ordem e a opção escolhida
               item.className = "ordem-item";
               item.innerHTML = `
                 <div>
@@ -573,7 +630,6 @@
                 <span class="tag-opcao">Opção ${letraMarcada}</span>
               `;
             } else {
-              // Após revelar: calcula e mostra se acertou ou errou e os pontos ganhos
               const acertou = (opcaoNum === gabarito);
               let ganhouBonus = false;
               let pts = 0;
@@ -605,14 +661,28 @@
           });
         }
 
-        document.getElementById("btn-liberar").disabled = (dados.estado === "ativa");
+        const btnLiberar = document.getElementById("btn-liberar");
+        btnLiberar.disabled = (dados.estado === "ativa" || jaFoiLiberada);
+        btnLiberar.textContent = jaFoiLiberada ? "Pergunta Já Liberada" : "Liberar Pergunta";
+
         document.getElementById("btn-revelar").disabled = (dados.estado !== "ativa");
       });
 
-      document.getElementById("btn-liberar").addEventListener("click", () => {
-        update(ref(db, `salas/${salaId}`), {
+      document.getElementById("btn-liberar").addEventListener("click", async () => {
+        const snap = await get(ref(db, `salas/${salaId}`));
+        const dados = snap.val();
+        if (!dados) return;
+
+        const idx = Number(dados.indicePergunta) || 0;
+        const liberadas = dados.perguntasLiberadas || {};
+        if (liberadas[idx]) return;
+
+        liberadas[idx] = true;
+
+        await update(ref(db, `salas/${salaId}`), {
           estado: "ativa",
           pontosComputados: false,
+          perguntasLiberadas: liberadas,
           respostas: {}
         });
       });
